@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多模态知识库管理后台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* 左侧菜单栏 */
+        .sidebar {
+            width: 250px;
+            background: #001529;
+            color: white;
+            overflow-y: auto;
+        }
+
+        .logo {
+            padding: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            border-bottom: 1px solid #002140;
+        }
+
+        .menu {
+            list-style: none;
+        }
+
+        .menu-item {
+            padding: 16px 24px;
+            cursor: pointer;
+            transition: background 0.3s;
+            border-left: 3px solid transparent;
+        }
+
+        .menu-item:hover {
+            background: #002140;
+        }
+
+        .menu-item.active {
+            background: #1890ff;
+            border-left-color: #40a9ff;
+        }
+
+        .menu-item i {
+            margin-right: 10px;
+        }
+
+        /* 右侧内容区 */
+        .content {
+            flex: 1;
+            background: #f0f2f5;
+            overflow-y: auto;
+        }
+
+        .content-header {
+            background: white;
+            padding: 20px 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .content-header h1 {
+            font-size: 24px;
+            color: #262626;
+        }
+
+        .content-body {
+            padding: 24px;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* 按钮样式 */
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #1890ff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #40a9ff;
+        }
+
+        .btn-success {
+            background: #52c41a;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #ff4d4f;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #faad14;
+            color: white;
+        }
+
+        /* 卡片样式 */
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 16px;
+            color: #262626;
+        }
+
+        /* 表格样式 */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        .table th,
+        .table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .table th {
+            background: #fafafa;
+            font-weight: 600;
+            color: #262626;
+        }
+
+        .table tr:hover {
+            background: #fafafa;
+        }
+
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #262626;
+        }
+
+        .form-input,
+        .form-select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .form-input:focus,
+        .form-select:focus {
+            outline: none;
+            border-color: #1890ff;
+            box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+        }
+
+        /* 模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .modal-footer {
+            margin-top: 20px;
+            text-align: right;
+        }
+
+        .modal-footer .btn {
+            margin-left: 8px;
+        }
+
+        /* 树形结构 */
+        .tree {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .tree-item {
+            margin: 8px 0;
+        }
+
+        .tree-node {
+            padding: 8px 12px;
+            background: #fafafa;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .tree-node:hover {
+            background: #e6f7ff;
+        }
+
+        .tree-children {
+            list-style: none;
+            padding-left: 24px;
+            margin-top: 4px;
+        }
+
+        .tree-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .tree-actions .btn {
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+
+        /* 标签 */
+        .tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin: 2px;
+        }
+
+        .tag-blue {
+            background: #e6f7ff;
+            color: #1890ff;
+            border: 1px solid #91d5ff;
+        }
+
+        .tag-green {
+            background: #f6ffed;
+            color: #52c41a;
+            border: 1px solid #b7eb8f;
+        }
+
+        .tag-orange {
+            background: #fff7e6;
+            color: #fa8c16;
+            border: 1px solid #ffd591;
+        }
+
+        /* 能力项配置 */
+        .capability-items {
+            margin-top: 12px;
+            padding: 12px;
+            background: #f5f5f5;
+            border-radius: 4px;
+        }
+
+        .capability-item {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .capability-item input {
+            flex: 1;
+        }
+
+        /* 模型类型标签 */
+        .model-type {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .model-type-video { background: #e6f7ff; color: #1890ff; }
+        .model-type-text { background: #f6ffed; color: #52c41a; }
+        .model-type-audio { background: #fff7e6; color: #fa8c16; }
+        .model-type-image { background: #fff0f6; color: #eb2f96; }
+        .model-type-multimodal { background: #f9f0ff; color: #722ed1; }
+
+        .dimension-name {
+            font-weight: 500;
+            color: #262626;
+        }
+
+        .dimension-level {
+            font-size: 12px;
+            color: #8c8c8c;
+            margin-left: 8px;
+        }
+
+        /* 复选框样式优化 */
+        input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .capability-checkbox-label {
+            transition: all 0.2s;
+        }
+
+        .capability-checkbox-label:hover {
+            background: #e6f7ff !important;
+            border: 1px solid #91d5ff;
+        }
+
+        .capability-checkbox-label input:checked + span {
+            font-weight: 500;
+        }
+
+        /* 筛选区域样式 */
+        .filter-card {
+            background: #f5f5f5;
+            border: 1px solid #d9d9d9;
+        }
+
+        .filter-card .card-title {
+            color: #1890ff;
+        }
+
+        /* 搜索框图标 */
+        .search-input-wrapper {
+            position: relative;
+        }
+
+        .search-input-wrapper::before {
+            content: '🔍';
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+
+        .search-input-wrapper input {
+            padding-left: 36px;
+        }
+
+        /* 热力图表格样式 */
+        #heatmapTable {
+            border-collapse: collapse;
+            font-size: 13px;
+            width: 100%;
+        }
+
+        #heatmapTable th {
+            background: #1890ff;
+            color: white;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            padding: 8px 6px;
+            text-align: center;
+            border: 1px solid #0050b3;
+            font-size: 12px;
+            line-height: 1.3;
+        }
+
+        #heatmapTable th:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 11;
+            background: #e6f7ff;
+            color: #262626;
+            width: 120px;
+            min-width: 120px;
+            max-width: 120px;
+            text-align: left;
+            border: 1px solid #91d5ff;
+            padding: 8px 10px;
+        }
+
+        #heatmapTable td {
+            border: 1px solid #e8e8e8;
+            padding: 6px 4px;
+            font-size: 12px;
+        }
+
+        #heatmapTable td:first-child {
+            position: sticky;
+            left: 0;
+            background: #fafafa;
+            font-weight: 400;
+            z-index: 9;
+            width: 120px;
+            min-width: 120px;
+            max-width: 120px;
+            border-right: 2px solid #d9d9d9;
+            padding: 6px 10px;
+            line-height: 1.4;
+        }
+
+        #heatmapTable tbody tr:hover td {
+            background: #e6f7ff;
+        }
+
+        #heatmapTable tbody tr:hover td:first-child {
+            background: #bae7ff;
+        }
+
+        .heatmap-cell {
+            text-align: center;
+            padding: 6px 4px;
+            vertical-align: middle;
+            line-height: 1.3;
+        }
+
+        .heatmap-cell-empty {
+            color: #d9d9d9;
+            font-size: 16px;
+        }
+
+        .heatmap-cell-filled {
+            background: #f6ffed !important;
+        }
+
+        .heatmap-capability-tag {
+            display: inline-block;
+            margin: 1px;
+            padding: 2px 6px;
+            border-radius: 2px;
+            font-size: 11px;
+            white-space: nowrap;
+            line-height: 1.4;
+        }
+
+        .dimension-header {
+            background: #1890ff !important;
+            color: white !important;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .dimension-subheader {
+            background: #69c0ff !important;
+            color: white !important;
+            font-size: 11px;
+        }
+
+        /* 维度名称样式优化 */
+        .dimension-name-cell {
+            font-size: 12px;
+            font-weight: 500;
+            color: #1890ff;
+            line-height: 1.3;
+        }
+
+        .dimension-level-text {
+            font-size: 10px;
+            color: #8c8c8c;
+            margin-top: 2px;
+        }
+
+        /* 模型类型标签在表头中的样式 */
+        .model-type-header {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: 500;
+            margin-top: 3px;
+        }
+
+        .model-type-header.model-type-video { background: rgba(255,255,255,0.3); }
+        .model-type-header.model-type-text { background: rgba(255,255,255,0.3); }
+        .model-type-header.model-type-audio { background: rgba(255,255,255,0.3); }
+        .model-type-header.model-type-image { background: rgba(255,255,255,0.3); }
+        .model-type-header.model-type-multimodal { background: rgba(255,255,255,0.3); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 左侧菜单栏 -->
+        <div class="sidebar">
+            <div class="logo">📚 知识库管理后台</div>
+            <ul class="menu">
+                <li class="menu-item active" onclick="switchPage('dimensions')">
+                    <span>📊 能力维度配置</span>
+                </li>
+                <li class="menu-item" onclick="switchPage('matrix')">
+                    <span>🎯 模型能力矩阵</span>
+                </li>
+                <li class="menu-item" onclick="switchPage('heatmap')">
+                    <span>🗺️ 模型能力地图</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- 右侧内容区 -->
+        <div class="content">
+            <!-- 能力维度配置页面 -->
+            <div id="page-dimensions" class="page active">
+                <div class="content-header">
+                    <h1>能力维度配置</h1>
+                </div>
+                <div class="content-body">
+                    <!-- 筛选区域 -->
+                    <div class="card filter-card">
+                        <div class="card-title">🔍 筛选条件</div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">按层级筛选</label>
+                                <select id="dimensionLevelFilter" class="form-select" onchange="filterDimensions()">
+                                    <option value="">全部层级</option>
+                                    <option value="1">一级维度</option>
+                                    <option value="2">二级维度</option>
+                                    <option value="3">三级维度</option>
+                                    <option value="4">四级维度</option>
+                                    <option value="5">五级维度</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">按维度名称搜索</label>
+                                <div class="search-input-wrapper">
+                                    <input type="text" id="dimensionNameSearch" class="form-input" placeholder="输入维度名称..." oninput="filterDimensions()">
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">按能力项搜索</label>
+                                <div class="search-input-wrapper">
+                                    <input type="text" id="dimensionCapabilitySearch" class="form-input" placeholder="输入能力项名称或值..." oninput="filterDimensions()">
+                                </div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 12px; display: flex; gap: 8px;">
+                            <button class="btn btn-primary" onclick="filterDimensions()">应用筛选</button>
+                            <button class="btn" onclick="resetDimensionFilters()">重置</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <div class="card-title">维度树形结构（最多支持5级）</div>
+                            <button class="btn btn-primary" onclick="showAddDimensionModal()">+ 添加一级维度</button>
+                        </div>
+                        <ul class="tree" id="dimensionTree"></ul>
+                        <div id="dimensionNoResult" style="display: none; text-align: center; padding: 40px; color: #8c8c8c;">
+                            未找到符合条件的维度
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模型能力矩阵页面 -->
+            <div id="page-matrix" class="page">
+                <div class="content-header">
+                    <h1>模型能力矩阵</h1>
+                </div>
+                <div class="content-body">
+                    <!-- 筛选区域 -->
+                    <div class="card filter-card">
+                        <div class="card-title">🔍 筛选条件</div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">按模型名称搜索</label>
+                                <div class="search-input-wrapper">
+                                    <input type="text" id="modelNameSearch" class="form-input" placeholder="输入模型名称..." oninput="filterModels()">
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">按能力项搜索</label>
+                                <div class="search-input-wrapper">
+                                    <input type="text" id="modelCapabilitySearch" class="form-input" placeholder="输入能力项名称或值..." oninput="filterModels()">
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">按模型类型筛选</label>
+                                <select id="modelTypeFilter" class="form-select" onchange="filterModels()">
+                                    <option value="">全部类型</option>
+                                    <option value="video">视频模型</option>
+                                    <option value="text">文本模型</option>
+                                    <option value="audio">音频模型</option>
+                                    <option value="image">图像模型</option>
+                                    <option value="multimodal">多模态模型</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="margin-top: 12px; display: flex; gap: 8px;">
+                            <button class="btn btn-primary" onclick="filterModels()">应用筛选</button>
+                            <button class="btn" onclick="resetModelFilters()">重置</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <div class="card-title">模型列表</div>
+                            <button class="btn btn-primary" onclick="showAddModelModal()">+ 添加模型</button>
+                        </div>
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>模型名称</th>
+                                    <th>模型类型</th>
+                                    <th>能力维度数量</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modelTableBody"></tbody>
+                        </table>
+                        <div id="modelNoResult" style="display: none; text-align: center; padding: 40px; color: #8c8c8c;">
+                            未找到符合条件的模型
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模型能力地图页面 -->
+            <div id="page-heatmap" class="page">
+                <div class="content-header">
+                    <h1>模型能力地图</h1>
+                    <p style="color: #8c8c8c; margin-top: 8px;">点阵图展示所有模型在各个能力维度上的配置情况</p>
+                </div>
+                <div class="content-body">
+                    <!-- 筛选区域 -->
+                    <div class="card filter-card" style="padding: 12px 16px;">
+                        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+                            <div style="font-weight: 600; color: #1890ff;">🔍 筛选</div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <label style="font-size: 13px; color: #595959;">模型类型:</label>
+                                <select id="heatmapModelTypeFilter" class="form-select" onchange="renderHeatmap()" style="width: 140px; padding: 4px 8px; font-size: 13px;">
+                                    <option value="">全部</option>
+                                    <option value="video">视频</option>
+                                    <option value="text">文本</option>
+                                    <option value="audio">音频</option>
+                                    <option value="image">图像</option>
+                                    <option value="multimodal">多模态</option>
+                                </select>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <label style="font-size: 13px; color: #595959;">维度层级:</label>
+                                <select id="heatmapDimensionLevelFilter" class="form-select" onchange="renderHeatmap()" style="width: 120px; padding: 4px 8px; font-size: 13px;">
+                                    <option value="">全部</option>
+                                    <option value="1">一级</option>
+                                    <option value="2">二级</option>
+                                    <option value="3">三级</option>
+                                    <option value="4">四级</option>
+                                    <option value="5">五级</option>
+                                </select>
+                            </div>
+                            <button class="btn" onclick="resetHeatmapFilters()" style="padding: 4px 12px; font-size: 13px;">重置</button>
+                        </div>
+                    </div>
+
+                    <div class="card" style="padding: 16px;">
+                        <div class="card-title" style="margin-bottom: 12px; font-size: 16px;">模型能力点阵图</div>
+                        <div style="overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 320px);">
+                            <table class="table" id="heatmapTable">
+                                <thead id="heatmapTableHead"></thead>
+                                <tbody id="heatmapTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div id="heatmapNoData" style="display: none; text-align: center; padding: 40px; color: #8c8c8c;">
+                            暂无数据，请先配置模型能力
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加/编辑维度模态框 -->
+    <div id="dimensionModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="dimensionModalTitle">添加维度</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">维度名称</label>
+                    <input type="text" id="dimensionName" class="form-input" placeholder="请输入维度名称">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">维度描述</label>
+                    <input type="text" id="dimensionDesc" class="form-input" placeholder="请输入维度描述（可选）">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">能力项配置</label>
+                    <div id="capabilityItemsContainer">
+                        <div class="capability-item">
+                            <select class="form-select" style="width: 120px;">
+                                <option value="quantitative">定量值</option>
+                                <option value="qualitative">定性标签</option>
+                            </select>
+                            <input type="text" class="form-input" placeholder="请输入能力项名称">
+                            <input type="text" class="form-input" placeholder="请输入值/标签">
+                            <button class="btn btn-danger" onclick="removeCapabilityItem(this)">删除</button>
+                        </div>
+                    </div>
+                    <button class="btn btn-success" onclick="addCapabilityItem()" style="margin-top: 8px;">+ 添加能力项</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeDimensionModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveDimension()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加/编辑模型模态框 -->
+    <div id="modelModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="modelModalTitle">添加模型</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">模型名称</label>
+                    <input type="text" id="modelName" class="form-input" placeholder="请输入模型名称">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">模型类型</label>
+                    <select id="modelType" class="form-select">
+                        <option value="video">视频模型</option>
+                        <option value="text">文本模型</option>
+                        <option value="audio">音频模型</option>
+                        <option value="image">图像模型</option>
+                        <option value="multimodal">多模态模型</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">模型描述</label>
+                    <input type="text" id="modelDesc" class="form-input" placeholder="请输入模型描述（可选）">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeModelModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveModel()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模型能力配置模态框 -->
+    <div id="modelCapabilityModal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <span id="modelCapabilityTitle">配置模型能力</span>
+            </div>
+            <div class="modal-body">
+                <div id="modelCapabilityContent"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeModelCapabilityModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveModelCapability()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据存储
+        let dimensions = [];
+        let models = [];
+        let currentEditingDimension = null;
+        let currentEditingModel = null;
+        let currentModelForCapability = null;
+
+        // 初始化示例数据
+        function initSampleData() {
+            dimensions = [
+                {
+                    id: 1,
+                    name: '模态能力',
+                    level: 1,
+                    description: '模型支持的输入输出模态',
+                    capabilities: [],
+                    children: [
+                        {
+                            id: 11,
+                            name: '文本理解',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '支持', value: '是' },
+                                { type: 'qualitative', name: '支持', value: '否' }
+                            ],
+                            children: []
+                        },
+                        {
+                            id: 12,
+                            name: '图像理解',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '支持', value: '是' },
+                                { type: 'qualitative', name: '支持', value: '否' }
+                            ],
+                            children: []
+                        },
+                        {
+                            id: 13,
+                            name: '视频理解',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '支持', value: '是' },
+                                { type: 'qualitative', name: '支持', value: '否' }
+                            ],
+                            children: []
+                        },
+                        {
+                            id: 14,
+                            name: '音频理解',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '支持', value: '是' },
+                                { type: 'qualitative', name: '支持', value: '否' }
+                            ],
+                            children: []
+                        },
+                        {
+                            id: 15,
+                            name: '文本生成',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '支持', value: '是' },
+                                { type: 'qualitative', name: '支持', value: '否' }
+                            ],
+                            children: []
+                        },
+                        {
+                            id: 16,
+                            name: '图像生成',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '支持', value: '是' },
+                                { type: 'qualitative', name: '支持', value: '否' }
+                            ],
+                            children: []
+                        },
+                        {
+                            id: 17,
+                            name: '视频生成',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '支持', value: '是' },
+                                { type: 'qualitative', name: '支持', value: '否' }
+                            ],
+                            children: []
+                        },
+                        {
+                            id: 18,
+                            name: '音频生成',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '支持', value: '是' },
+                                { type: 'qualitative', name: '支持', value: '否' }
+                            ],
+                            children: []
+                        }
+                    ]
+                },
+                {
+                    id: 2,
+                    name: '任务能力',
+                    level: 1,
+                    description: '模型支持的具体任务类型',
+                    capabilities: [],
+                    children: [
+                        {
+                            id: 21,
+                            name: '对话问答',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '支持', value: '是' },
+                                { type: 'qualitative', name: '支持', value: '否' }
+                            ],
+                            children: []
+                        },
+                        {
+                            id: 22,
+                            name: '内容创作',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '支持', value: '是' },
+                                { type: 'qualitative', name: '支持', value: '否' }
+                            ],
+                            children: []
+                        },
+                        {
+                            id: 23,
+                            name: '代码生成',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '支持', value: '是' },
+                                { type: 'qualitative', name: '支持', value: '否' }
+                            ],
+                            children: []
+                        },
+                        {
+                            id: 24,
+                            name: '图像识别',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '支持', value: '是' },
+                                { type: 'qualitative', name: '支持', value: '否' }
+                            ],
+                            children: []
+                        },
+                        {
+                            id: 25,
+                            name: '语音识别',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '支持', value: '是' },
+                                { type: 'qualitative', name: '支持', value: '否' }
+                            ],
+                            children: []
+                        }
+                    ]
+                },
+                {
+                    id: 3,
+                    name: '性能指标',
+                    level: 1,
+                    description: '模型性能相关指标',
+                    capabilities: [],
+                    children: [
+                        {
+                            id: 31,
+                            name: '上下文长度',
+                            level: 2,
+                            capabilities: [
+                                { type: 'quantitative', name: '长度', value: '128K' },
+                                { type: 'quantitative', name: '长度', value: '32K' },
+                                { type: 'quantitative', name: '长度', value: '8K' },
+                                { type: 'quantitative', name: '长度', value: '4K' }
+                            ],
+                            children: []
+                        },
+                        {
+                            id: 32,
+                            name: '推理速度',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '速度', value: '快' },
+                                { type: 'qualitative', name: '速度', value: '中' },
+                                { type: 'qualitative', name: '速度', value: '慢' }
+                            ],
+                            children: []
+                        },
+                        {
+                            id: 33,
+                            name: '成本',
+                            level: 2,
+                            capabilities: [
+                                { type: 'qualitative', name: '成本', value: '高' },
+                                { type: 'qualitative', name: '成本', value: '中' },
+                                { type: 'qualitative', name: '成本', value: '低' }
+                            ],
+                            children: []
+                        }
+                    ]
+                }
+            ];
+
+            models = [
+                {
+                    id: 1,
+                    name: 'GPT-4V',
+                    type: 'multimodal',
+                    description: '多模态大语言模型',
+                    capabilities: {
+                        11: [{ type: 'qualitative', name: '支持', value: '是' }],  // 文本理解
+                        12: [{ type: 'qualitative', name: '支持', value: '是' }],  // 图像理解
+                        13: [{ type: 'qualitative', name: '支持', value: '否' }],  // 视频理解
+                        14: [{ type: 'qualitative', name: '支持', value: '否' }],  // 音频理解
+                        15: [{ type: 'qualitative', name: '支持', value: '是' }],  // 文本生成
+                        16: [{ type: 'qualitative', name: '支持', value: '否' }],  // 图像生成
+                        17: [{ type: 'qualitative', name: '支持', value: '否' }],  // 视频生成
+                        18: [{ type: 'qualitative', name: '支持', value: '否' }],  // 音频生成
+                        21: [{ type: 'qualitative', name: '支持', value: '是' }],  // 对话问答
+                        22: [{ type: 'qualitative', name: '支持', value: '是' }],  // 内容创作
+                        23: [{ type: 'qualitative', name: '支持', value: '是' }],  // 代码生成
+                        24: [{ type: 'qualitative', name: '支持', value: '是' }],  // 图像识别
+                        25: [{ type: 'qualitative', name: '支持', value: '否' }],  // 语音识别
+                        31: [{ type: 'quantitative', name: '长度', value: '128K' }],  // 上下文长度
+                        32: [{ type: 'qualitative', name: '速度', value: '中' }],  // 推理速度
+                        33: [{ type: 'qualitative', name: '成本', value: '高' }]   // 成本
+                    }
+                },
+                {
+                    id: 2,
+                    name: 'DALL-E 3',
+                    type: 'image',
+                    description: '文本到图像生成模型',
+                    capabilities: {
+                        11: [{ type: 'qualitative', name: '支持', value: '是' }],  // 文本理解
+                        12: [{ type: 'qualitative', name: '支持', value: '否' }],  // 图像理解
+                        13: [{ type: 'qualitative', name: '支持', value: '否' }],  // 视频理解
+                        14: [{ type: 'qualitative', name: '支持', value: '否' }],  // 音频理解
+                        15: [{ type: 'qualitative', name: '支持', value: '否' }],  // 文本生成
+                        16: [{ type: 'qualitative', name: '支持', value: '是' }],  // 图像生成
+                        17: [{ type: 'qualitative', name: '支持', value: '否' }],  // 视频生成
+                        18: [{ type: 'qualitative', name: '支持', value: '否' }],  // 音频生成
+                        21: [{ type: 'qualitative', name: '支持', value: '否' }],  // 对话问答
+                        22: [{ type: 'qualitative', name: '支持', value: '是' }],  // 内容创作
+                        23: [{ type: 'qualitative', name: '支持', value: '否' }],  // 代码生成
+                        24: [{ type: 'qualitative', name: '支持', value: '否' }],  // 图像识别
+                        25: [{ type: 'qualitative', name: '支持', value: '否' }],  // 语音识别
+                        31: [{ type: 'quantitative', name: '长度', value: '4K' }],  // 上下文长度
+                        32: [{ type: 'qualitative', name: '速度', value: '慢' }],  // 推理速度
+                        33: [{ type: 'qualitative', name: '成本', value: '中' }]   // 成本
+                    }
+                },
+                {
+                    id: 3,
+                    name: 'Claude 3.5 Sonnet',
+                    type: 'text',
+                    description: '文本大语言模型',
+                    capabilities: {
+                        11: [{ type: 'qualitative', name: '支持', value: '是' }],  // 文本理解
+                        12: [{ type: 'qualitative', name: '支持', value: '否' }],  // 图像理解
+                        13: [{ type: 'qualitative', name: '支持', value: '否' }],  // 视频理解
+                        14: [{ type: 'qualitative', name: '支持', value: '否' }],  // 音频理解
+                        15: [{ type: 'qualitative', name: '支持', value: '是' }],  // 文本生成
+                        16: [{ type: 'qualitative', name: '支持', value: '否' }],  // 图像生成
+                        17: [{ type: 'qualitative', name: '支持', value: '否' }],  // 视频生成
+                        18: [{ type: 'qualitative', name: '支持', value: '否' }],  // 音频生成
+                        21: [{ type: 'qualitative', name: '支持', value: '是' }],  // 对话问答
+                        22: [{ type: 'qualitative', name: '支持', value: '是' }],  // 内容创作
+                        23: [{ type: 'qualitative', name: '支持', value: '是' }],  // 代码生成
+                        24: [{ type: 'qualitative', name: '支持', value: '否' }],  // 图像识别
+                        25: [{ type: 'qualitative', name: '支持', value: '否' }],  // 语音识别
+                        31: [{ type: 'quantitative', name: '长度', value: '32K' }],  // 上下文长度
+                        32: [{ type: 'qualitative', name: '速度', value: '快' }],  // 推理速度
+                        33: [{ type: 'qualitative', name: '成本', value: '中' }]   // 成本
+                    }
+                },
+                {
+                    id: 4,
+                    name: 'Whisper',
+                    type: 'audio',
+                    description: '语音识别模型',
+                    capabilities: {
+                        11: [{ type: 'qualitative', name: '支持', value: '否' }],  // 文本理解
+                        12: [{ type: 'qualitative', name: '支持', value: '否' }],  // 图像理解
+                        13: [{ type: 'qualitative', name: '支持', value: '否' }],  // 视频理解
+                        14: [{ type: 'qualitative', name: '支持', value: '是' }],  // 音频理解
+                        15: [{ type: 'qualitative', name: '支持', value: '是' }],  // 文本生成
+                        16: [{ type: 'qualitative', name: '支持', value: '否' }],  // 图像生成
+                        17: [{ type: 'qualitative', name: '支持', value: '否' }],  // 视频生成
+                        18: [{ type: 'qualitative', name: '支持', value: '否' }],  // 音频生成
+                        21: [{ type: 'qualitative', name: '支持', value: '否' }],  // 对话问答
+                        22: [{ type: 'qualitative', name: '支持', value: '否' }],  // 内容创作
+                        23: [{ type: 'qualitative', name: '支持', value: '否' }],  // 代码生成
+                        24: [{ type: 'qualitative', name: '支持', value: '否' }],  // 图像识别
+                        25: [{ type: 'qualitative', name: '支持', value: '是' }],  // 语音识别
+                        31: [{ type: 'quantitative', name: '长度', value: '4K' }],  // 上下文长度
+                        32: [{ type: 'qualitative', name: '速度', value: '快' }],  // 推理速度
+                        33: [{ type: 'qualitative', name: '成本', value: '低' }]   // 成本
+                    }
+                }
+            ];
+
+            renderDimensionTree();
+            renderModelTable();
+        }
+
+        // 页面切换
+        function switchPage(pageName) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.querySelectorAll('.menu-item').forEach(item => item.classList.remove('active'));
+
+            document.getElementById('page-' + pageName).classList.add('active');
+            event.target.closest('.menu-item').classList.add('active');
+
+            // 如果切换到热力图页面，重新渲染
+            if (pageName === 'heatmap') {
+                renderHeatmap();
+            }
+        }
+
+        // 渲染维度树
+        function renderDimensionTree(filteredDimensions = null) {
+            const tree = document.getElementById('dimensionTree');
+            const noResult = document.getElementById('dimensionNoResult');
+            tree.innerHTML = '';
+
+            const dimsToRender = filteredDimensions !== null ? filteredDimensions : dimensions;
+
+            if (dimsToRender.length === 0) {
+                tree.style.display = 'none';
+                noResult.style.display = 'block';
+            } else {
+                tree.style.display = 'block';
+                noResult.style.display = 'none';
+                dimsToRender.forEach(dim => {
+                    tree.appendChild(createDimensionNode(dim));
+                });
+            }
+        }
+
+        // 筛选维度
+        function filterDimensions() {
+            const levelFilter = document.getElementById('dimensionLevelFilter').value;
+            const nameSearch = document.getElementById('dimensionNameSearch').value.trim().toLowerCase();
+            const capabilitySearch = document.getElementById('dimensionCapabilitySearch').value.trim().toLowerCase();
+
+            // 递归筛选函数
+            function filterDimensionRecursive(dims) {
+                const result = [];
+
+                dims.forEach(dim => {
+                    let matches = true;
+
+                    // 层级筛选
+                    if (levelFilter && dim.level.toString() !== levelFilter) {
+                        matches = false;
+                    }
+
+                    // 名称搜索
+                    if (nameSearch && !dim.name.toLowerCase().includes(nameSearch)) {
+                        matches = false;
+                    }
+
+                    // 能力项搜索
+                    if (capabilitySearch && dim.capabilities) {
+                        const hasMatchingCapability = dim.capabilities.some(cap =>
+                            cap.name.toLowerCase().includes(capabilitySearch) ||
+                            cap.value.toLowerCase().includes(capabilitySearch)
+                        );
+                        if (!hasMatchingCapability) {
+                            matches = false;
+                        }
+                    }
+
+                    if (matches) {
+                        // 如果当前维度匹配，包含它及其所有子维度
+                        result.push({...dim});
+                    } else if (dim.children && dim.children.length > 0) {
+                        // 如果当前维度不匹配，但可能有子维度匹配
+                        const matchedChildren = filterDimensionRecursive(dim.children);
+                        if (matchedChildren.length > 0) {
+                            // 如果有子维度匹配，也包含父维度
+                            result.push({
+                                ...dim,
+                                children: matchedChildren
+                            });
+                        }
+                    }
+                });
+
+                return result;
+            }
+
+            const filtered = filterDimensionRecursive(dimensions);
+            renderDimensionTree(filtered);
+        }
+
+        // 重置维度筛选
+        function resetDimensionFilters() {
+            document.getElementById('dimensionLevelFilter').value = '';
+            document.getElementById('dimensionNameSearch').value = '';
+            document.getElementById('dimensionCapabilitySearch').value = '';
+            renderDimensionTree();
+        }
+
+        // 创建维度节点
+        function createDimensionNode(dimension, parentId = null) {
+            const li = document.createElement('li');
+            li.className = 'tree-item';
+
+            const node = document.createElement('div');
+            node.className = 'tree-node';
+
+            const info = document.createElement('div');
+            info.innerHTML = `
+                <span class="dimension-name">${dimension.name}</span>
+                <span class="dimension-level">Level ${dimension.level}</span>
+                ${dimension.description ? `<div style="font-size: 12px; color: #8c8c8c; margin-top: 4px;">${dimension.description}</div>` : ''}
+                ${dimension.capabilities && dimension.capabilities.length > 0 ?
+                    `<div style="margin-top: 8px;">
+                        ${dimension.capabilities.map(cap =>
+                            `<span class="tag ${cap.type === 'quantitative' ? 'tag-blue' : 'tag-green'}">
+                                ${cap.name}: ${cap.value}
+                            </span>`
+                        ).join('')}
+                    </div>` : ''}
+            `;
+
+            const actions = document.createElement('div');
+            actions.className = 'tree-actions';
+
+            if (dimension.level < 5) {
+                const addBtn = document.createElement('button');
+                addBtn.className = 'btn btn-success';
+                addBtn.textContent = '+ 子维度';
+                addBtn.onclick = () => showAddDimensionModal(dimension.id);
+                actions.appendChild(addBtn);
+            }
+
+            const editBtn = document.createElement('button');
+            editBtn.className = 'btn btn-warning';
+            editBtn.textContent = '编辑';
+            editBtn.onclick = () => showEditDimensionModal(dimension);
+            actions.appendChild(editBtn);
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'btn btn-danger';
+            deleteBtn.textContent = '删除';
+            deleteBtn.onclick = () => deleteDimension(dimension.id, parentId);
+            actions.appendChild(deleteBtn);
+
+            node.appendChild(info);
+            node.appendChild(actions);
+            li.appendChild(node);
+
+            if (dimension.children && dimension.children.length > 0) {
+                const childrenUl = document.createElement('ul');
+                childrenUl.className = 'tree-children';
+                dimension.children.forEach(child => {
+                    childrenUl.appendChild(createDimensionNode(child, dimension.id));
+                });
+                li.appendChild(childrenUl);
+            }
+
+            return li;
+        }
+
+        // 显示添加维度模态框
+        function showAddDimensionModal(parentId = null) {
+            currentEditingDimension = { parentId, isNew: true };
+            document.getElementById('dimensionModalTitle').textContent = parentId ? '添加子维度' : '添加一级维度';
+            document.getElementById('dimensionName').value = '';
+            document.getElementById('dimensionDesc').value = '';
+
+            // 重置能力项
+            const container = document.getElementById('capabilityItemsContainer');
+            container.innerHTML = `
+                <div class="capability-item">
+                    <select class="form-select" style="width: 120px;">
+                        <option value="quantitative">定量值</option>
+                        <option value="qualitative">定性标签</option>
+                    </select>
+                    <input type="text" class="form-input" placeholder="请输入能力项名称">
+                    <input type="text" class="form-input" placeholder="请输入值/标签">
+                    <button class="btn btn-danger" onclick="removeCapabilityItem(this)">删除</button>
+                </div>
+            `;
+
+            document.getElementById('dimensionModal').classList.add('active');
+        }
+
+        // 显示编辑维度模态框
+        function showEditDimensionModal(dimension) {
+            currentEditingDimension = { ...dimension, isNew: false };
+            document.getElementById('dimensionModalTitle').textContent = '编辑维度';
+            document.getElementById('dimensionName').value = dimension.name;
+            document.getElementById('dimensionDesc').value = dimension.description || '';
+
+            // 填充能力项
+            const container = document.getElementById('capabilityItemsContainer');
+            container.innerHTML = '';
+            if (dimension.capabilities && dimension.capabilities.length > 0) {
+                dimension.capabilities.forEach(cap => {
+                    const item = document.createElement('div');
+                    item.className = 'capability-item';
+                    item.innerHTML = `
+                        <select class="form-select" style="width: 120px;">
+                            <option value="quantitative" ${cap.type === 'quantitative' ? 'selected' : ''}>定量值</option>
+                            <option value="qualitative" ${cap.type === 'qualitative' ? 'selected' : ''}>定性标签</option>
+                        </select>
+                        <input type="text" class="form-input" placeholder="请输入能力项名称" value="${cap.name}">
+                        <input type="text" class="form-input" placeholder="请输入值/标签" value="${cap.value}">
+                        <button class="btn btn-danger" onclick="removeCapabilityItem(this)">删除</button>
+                    `;
+                    container.appendChild(item);
+                });
+            } else {
+                addCapabilityItem();
+            }
+
+            document.getElementById('dimensionModal').classList.add('active');
+        }
+
+        // 关闭维度模态框
+        function closeDimensionModal() {
+            document.getElementById('dimensionModal').classList.remove('active');
+            currentEditingDimension = null;
+        }
+
+        // 添加能力项
+        function addCapabilityItem() {
+            const container = document.getElementById('capabilityItemsContainer');
+            const item = document.createElement('div');
+            item.className = 'capability-item';
+            item.innerHTML = `
+                <select class="form-select" style="width: 120px;">
+                    <option value="quantitative">定量值</option>
+                    <option value="qualitative">定性标签</option>
+                </select>
+                <input type="text" class="form-input" placeholder="请输入能力项名称">
+                <input type="text" class="form-input" placeholder="请输入值/标签">
+                <button class="btn btn-danger" onclick="removeCapabilityItem(this)">删除</button>
+            `;
+            container.appendChild(item);
+        }
+
+        // 删除能力项
+        function removeCapabilityItem(btn) {
+            const container = document.getElementById('capabilityItemsContainer');
+            if (container.children.length > 1) {
+                btn.parentElement.remove();
+            } else {
+                alert('至少保留一个能力项');
+            }
+        }
+
+        // 保存维度
+        function saveDimension() {
+            const name = document.getElementById('dimensionName').value.trim();
+            if (!name) {
+                alert('请输入维度名称');
+                return;
+            }
+
+            const description = document.getElementById('dimensionDesc').value.trim();
+
+            // 收集能力项
+            const capabilities = [];
+            const items = document.querySelectorAll('#capabilityItemsContainer .capability-item');
+            items.forEach(item => {
+                const inputs = item.querySelectorAll('input');
+                const select = item.querySelector('select');
+                const capName = inputs[0].value.trim();
+                const capValue = inputs[1].value.trim();
+                if (capName && capValue) {
+                    capabilities.push({
+                        type: select.value,
+                        name: capName,
+                        value: capValue
+                    });
+                }
+            });
+
+            if (currentEditingDimension.isNew) {
+                // 添加新维度
+                const newDim = {
+                    id: Date.now(),
+                    name,
+                    description,
+                    capabilities,
+                    children: []
+                };
+
+                if (currentEditingDimension.parentId) {
+                    // 添加为子维度
+                    const parent = findDimensionById(dimensions, currentEditingDimension.parentId);
+                    if (parent) {
+                        newDim.level = parent.level + 1;
+                        parent.children.push(newDim);
+                    }
+                } else {
+                    // 添加为一级维度
+                    newDim.level = 1;
+                    dimensions.push(newDim);
+                }
+            } else {
+                // 编辑现有维度
+                const dim = findDimensionById(dimensions, currentEditingDimension.id);
+                if (dim) {
+                    dim.name = name;
+                    dim.description = description;
+                    dim.capabilities = capabilities;
+                }
+            }
+
+            renderDimensionTree();
+            closeDimensionModal();
+        }
+
+        // 查找维度
+        function findDimensionById(dims, id) {
+            for (let dim of dims) {
+                if (dim.id === id) return dim;
+                if (dim.children) {
+                    const found = findDimensionById(dim.children, id);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        // 删除维度
+        function deleteDimension(id, parentId) {
+            if (!confirm('确定要删除这个维度吗？删除后其所有子维度也将被删除。')) {
+                return;
+            }
+
+            if (parentId) {
+                const parent = findDimensionById(dimensions, parentId);
+                if (parent) {
+                    parent.children = parent.children.filter(c => c.id !== id);
+                }
+            } else {
+                dimensions = dimensions.filter(d => d.id !== id);
+            }
+
+            renderDimensionTree();
+        }
+
+        // 渲染模型表格
+        function renderModelTable(filteredModels = null) {
+            const tbody = document.getElementById('modelTableBody');
+            const table = tbody.closest('table');
+            const noResult = document.getElementById('modelNoResult');
+            tbody.innerHTML = '';
+
+            const modelsToRender = filteredModels !== null ? filteredModels : models;
+
+            if (modelsToRender.length === 0) {
+                table.style.display = 'none';
+                noResult.style.display = 'block';
+            } else {
+                table.style.display = 'table';
+                noResult.style.display = 'none';
+
+                modelsToRender.forEach(model => {
+                    const tr = document.createElement('tr');
+
+                    const capabilityCount = Object.keys(model.capabilities || {}).length;
+
+                    const typeMap = {
+                        'video': '视频模型',
+                        'text': '文本模型',
+                        'audio': '音频模型',
+                        'image': '图像模型',
+                        'multimodal': '多模态模型'
+                    };
+
+                    tr.innerHTML = `
+                        <td>${model.name}</td>
+                        <td><span class="model-type model-type-${model.type}">${typeMap[model.type]}</span></td>
+                        <td>${capabilityCount}</td>
+                        <td>
+                            <button class="btn btn-primary" onclick="showModelCapabilityModal(${model.id})">配置能力</button>
+                            <button class="btn btn-warning" onclick="showEditModelModal(${model.id})">编辑</button>
+                            <button class="btn btn-danger" onclick="deleteModel(${model.id})">删除</button>
+                        </td>
+                    `;
+
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+
+        // 筛选模型
+        function filterModels() {
+            const nameSearch = document.getElementById('modelNameSearch').value.trim().toLowerCase();
+            const capabilitySearch = document.getElementById('modelCapabilitySearch').value.trim().toLowerCase();
+            const typeFilter = document.getElementById('modelTypeFilter').value;
+
+            const filtered = models.filter(model => {
+                let matches = true;
+
+                // 名称搜索
+                if (nameSearch && !model.name.toLowerCase().includes(nameSearch)) {
+                    matches = false;
+                }
+
+                // 类型筛选
+                if (typeFilter && model.type !== typeFilter) {
+                    matches = false;
+                }
+
+                // 能力项搜索
+                if (capabilitySearch && model.capabilities) {
+                    let hasMatchingCapability = false;
+
+                    // 遍历模型的所有能力维度
+                    for (const dimId in model.capabilities) {
+                        const caps = model.capabilities[dimId];
+                        if (caps.some(cap =>
+                            cap.name.toLowerCase().includes(capabilitySearch) ||
+                            cap.value.toLowerCase().includes(capabilitySearch)
+                        )) {
+                            hasMatchingCapability = true;
+                            break;
+                        }
+                    }
+
+                    if (!hasMatchingCapability) {
+                        matches = false;
+                    }
+                }
+
+                return matches;
+            });
+
+            renderModelTable(filtered);
+        }
+
+        // 重置模型筛选
+        function resetModelFilters() {
+            document.getElementById('modelNameSearch').value = '';
+            document.getElementById('modelCapabilitySearch').value = '';
+            document.getElementById('modelTypeFilter').value = '';
+            renderModelTable();
+        }
+
+        // 显示添加模型模态框
+        function showAddModelModal() {
+            currentEditingModel = { isNew: true };
+            document.getElementById('modelModalTitle').textContent = '添加模型';
+            document.getElementById('modelName').value = '';
+            document.getElementById('modelType').value = 'multimodal';
+            document.getElementById('modelDesc').value = '';
+            document.getElementById('modelModal').classList.add('active');
+        }
+
+        // 显示编辑模型模态框
+        function showEditModelModal(modelId) {
+            const model = models.find(m => m.id === modelId);
+            if (!model) return;
+
+            currentEditingModel = { ...model, isNew: false };
+            document.getElementById('modelModalTitle').textContent = '编辑模型';
+            document.getElementById('modelName').value = model.name;
+            document.getElementById('modelType').value = model.type;
+            document.getElementById('modelDesc').value = model.description || '';
+            document.getElementById('modelModal').classList.add('active');
+        }
+
+        // 关闭模型模态框
+        function closeModelModal() {
+            document.getElementById('modelModal').classList.remove('active');
+            currentEditingModel = null;
+        }
+
+        // 保存模型
+        function saveModel() {
+            const name = document.getElementById('modelName').value.trim();
+            if (!name) {
+                alert('请输入模型名称');
+                return;
+            }
+
+            const type = document.getElementById('modelType').value;
+            const description = document.getElementById('modelDesc').value.trim();
+
+            if (currentEditingModel.isNew) {
+                // 添加新模型
+                const newModel = {
+                    id: Date.now(),
+                    name,
+                    type,
+                    description,
+                    capabilities: {}
+                };
+                models.push(newModel);
+            } else {
+                // 编辑现有模型
+                const model = models.find(m => m.id === currentEditingModel.id);
+                if (model) {
+                    model.name = name;
+                    model.type = type;
+                    model.description = description;
+                }
+            }
+
+            renderModelTable();
+            closeModelModal();
+        }
+
+        // 删除模型
+        function deleteModel(modelId) {
+            if (!confirm('确定要删除这个模型吗？')) {
+                return;
+            }
+
+            models = models.filter(m => m.id !== modelId);
+            renderModelTable();
+        }
+
+        // 获取所有维度（扁平化）
+        function getAllDimensionsFlat() {
+            const result = [];
+
+            function traverse(dims) {
+                dims.forEach(dim => {
+                    result.push(dim);
+                    if (dim.children && dim.children.length > 0) {
+                        traverse(dim.children);
+                    }
+                });
+            }
+
+            traverse(dimensions);
+            return result;
+        }
+
+        // 显示模型能力配置模态框
+        function showModelCapabilityModal(modelId) {
+            const model = models.find(m => m.id === modelId);
+            if (!model) return;
+
+            currentModelForCapability = model;
+            document.getElementById('modelCapabilityTitle').textContent = `配置模型能力 - ${model.name}`;
+
+            const content = document.getElementById('modelCapabilityContent');
+            content.innerHTML = '';
+
+            // 获取所有维度（扁平化）
+            const allDimensions = getAllDimensionsFlat();
+
+            // 为每个维度创建配置卡片
+            allDimensions.forEach(dim => {
+                const card = document.createElement('div');
+                card.className = 'card';
+
+                const header = document.createElement('div');
+                header.style.display = 'flex';
+                header.style.justifyContent = 'space-between';
+                header.style.alignItems = 'center';
+                header.style.marginBottom = '16px';
+
+                const titleDiv = document.createElement('div');
+                const title = document.createElement('div');
+                title.className = 'card-title';
+                title.style.marginBottom = '4px';
+                title.textContent = dim.name;
+                titleDiv.appendChild(title);
+
+                const levelDesc = document.createElement('div');
+                levelDesc.style.fontSize = '12px';
+                levelDesc.style.color = '#8c8c8c';
+                levelDesc.textContent = `Level ${dim.level}${dim.description ? ' - ' + dim.description : ''}`;
+                titleDiv.appendChild(levelDesc);
+
+                header.appendChild(titleDiv);
+
+                // 添加启用/禁用开关
+                const switchLabel = document.createElement('label');
+                switchLabel.style.display = 'flex';
+                switchLabel.style.alignItems = 'center';
+                switchLabel.style.cursor = 'pointer';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = `enable-dim-${dim.id}`;
+                checkbox.style.marginRight = '8px';
+                checkbox.checked = model.capabilities && model.capabilities[dim.id] && model.capabilities[dim.id].length > 0;
+
+                const switchText = document.createElement('span');
+                switchText.textContent = '启用此维度';
+                switchText.style.fontSize = '14px';
+
+                switchLabel.appendChild(checkbox);
+                switchLabel.appendChild(switchText);
+                header.appendChild(switchLabel);
+
+                card.appendChild(header);
+
+                // 能力项选择区域
+                const capabilityArea = document.createElement('div');
+                capabilityArea.id = `capability-area-${dim.id}`;
+                capabilityArea.style.display = checkbox.checked ? 'block' : 'none';
+
+                if (dim.capabilities && dim.capabilities.length > 0) {
+                    const label = document.createElement('div');
+                    label.style.fontWeight = '500';
+                    label.style.marginBottom = '12px';
+                    label.textContent = '选择该维度的能力项：';
+                    capabilityArea.appendChild(label);
+
+                    const checkboxGroup = document.createElement('div');
+                    checkboxGroup.style.display = 'grid';
+                    checkboxGroup.style.gridTemplateColumns = 'repeat(auto-fill, minmax(200px, 1fr))';
+                    checkboxGroup.style.gap = '12px';
+
+                    // 获取模型已选择的能力项
+                    const selectedCaps = model.capabilities && model.capabilities[dim.id] ?
+                        model.capabilities[dim.id].map(c => `${c.name}:${c.value}`) : [];
+
+                    dim.capabilities.forEach(cap => {
+                        const capKey = `${cap.name}:${cap.value}`;
+                        const capLabel = document.createElement('label');
+                        capLabel.className = 'capability-checkbox-label';
+                        capLabel.style.display = 'flex';
+                        capLabel.style.alignItems = 'center';
+                        capLabel.style.padding = '8px';
+                        capLabel.style.background = '#fafafa';
+                        capLabel.style.borderRadius = '4px';
+                        capLabel.style.cursor = 'pointer';
+                        capLabel.style.border = '1px solid transparent';
+
+                        const capCheckbox = document.createElement('input');
+                        capCheckbox.type = 'checkbox';
+                        capCheckbox.className = 'capability-checkbox';
+                        capCheckbox.dataset.dimId = dim.id;
+                        capCheckbox.dataset.capType = cap.type;
+                        capCheckbox.dataset.capName = cap.name;
+                        capCheckbox.dataset.capValue = cap.value;
+                        capCheckbox.checked = selectedCaps.includes(capKey);
+                        capCheckbox.style.marginRight = '8px';
+
+                        const capText = document.createElement('span');
+                        capText.innerHTML = `
+                            <span class="tag ${cap.type === 'quantitative' ? 'tag-blue' : 'tag-green'}" style="margin: 0;">
+                                ${cap.name}: ${cap.value}
+                            </span>
+                        `;
+
+                        capLabel.appendChild(capCheckbox);
+                        capLabel.appendChild(capText);
+                        checkboxGroup.appendChild(capLabel);
+                    });
+
+                    capabilityArea.appendChild(checkboxGroup);
+                } else {
+                    const noCapMsg = document.createElement('div');
+                    noCapMsg.style.color = '#8c8c8c';
+                    noCapMsg.style.fontSize = '14px';
+                    noCapMsg.textContent = '该维度暂无可选的能力项，请先在"能力维度配置"中为该维度添加能力项。';
+                    capabilityArea.appendChild(noCapMsg);
+                }
+
+                card.appendChild(capabilityArea);
+
+                // 监听开关变化
+                checkbox.addEventListener('change', function() {
+                    capabilityArea.style.display = this.checked ? 'block' : 'none';
+                });
+
+                content.appendChild(card);
+            });
+
+            document.getElementById('modelCapabilityModal').classList.add('active');
+        }
+
+        // 关闭模型能力配置模态框
+        function closeModelCapabilityModal() {
+            document.getElementById('modelCapabilityModal').classList.remove('active');
+            currentModelForCapability = null;
+        }
+
+        // 保存模型能力配置
+        function saveModelCapability() {
+            if (!currentModelForCapability) return;
+
+            const model = models.find(m => m.id === currentModelForCapability.id);
+            if (!model) return;
+
+            model.capabilities = {};
+
+            // 获取所有维度
+            const allDimensions = getAllDimensionsFlat();
+
+            allDimensions.forEach(dim => {
+                const enableCheckbox = document.getElementById(`enable-dim-${dim.id}`);
+
+                // 如果该维度被启用
+                if (enableCheckbox && enableCheckbox.checked) {
+                    const capabilityArea = document.getElementById(`capability-area-${dim.id}`);
+                    if (capabilityArea) {
+                        const checkboxes = capabilityArea.querySelectorAll('.capability-checkbox:checked');
+                        const caps = [];
+
+                        checkboxes.forEach(cb => {
+                            caps.push({
+                                type: cb.dataset.capType,
+                                name: cb.dataset.capName,
+                                value: cb.dataset.capValue
+                            });
+                        });
+
+                        if (caps.length > 0) {
+                            model.capabilities[dim.id] = caps;
+                        }
+                    }
+                }
+            });
+
+            renderModelTable();
+            closeModelCapabilityModal();
+            alert('模型能力配置已保存');
+        }
+
+        // ==================== 模型能力地图相关函数 ====================
+
+        // 渲染热力图
+        function renderHeatmap() {
+            const modelTypeFilter = document.getElementById('heatmapModelTypeFilter').value;
+            const dimensionLevelFilter = document.getElementById('heatmapDimensionLevelFilter').value;
+
+            const tableHead = document.getElementById('heatmapTableHead');
+            const tableBody = document.getElementById('heatmapTableBody');
+            const noDataDiv = document.getElementById('heatmapNoData');
+            const table = document.getElementById('heatmapTable');
+
+            // 筛选模型
+            let filteredModels = models;
+            if (modelTypeFilter) {
+                filteredModels = models.filter(m => m.type === modelTypeFilter);
+            }
+
+            // 获取所有维度（扁平化）
+            let allDimensions = getAllDimensionsFlat();
+
+            // 筛选维度
+            if (dimensionLevelFilter) {
+                allDimensions = allDimensions.filter(d => d.level.toString() === dimensionLevelFilter);
+            }
+
+            // 如果没有数据
+            if (filteredModels.length === 0 || allDimensions.length === 0) {
+                table.style.display = 'none';
+                noDataDiv.style.display = 'block';
+                return;
+            }
+
+            table.style.display = 'table';
+            noDataDiv.style.display = 'none';
+
+            const typeMap = {
+                'video': '视频模型',
+                'text': '文本模型',
+                'audio': '音频模型',
+                'image': '图像模型',
+                'multimodal': '多模态模型'
+            };
+
+            // 构建表头 - 第一行是模型名称
+            tableHead.innerHTML = '';
+            const headerRow = document.createElement('tr');
+
+            // 第一列：能力维度
+            const dimensionHeader = document.createElement('th');
+            dimensionHeader.textContent = '能力维度';
+            headerRow.appendChild(dimensionHeader);
+
+            // 为每个模型创建表头列
+            filteredModels.forEach(model => {
+                const th = document.createElement('th');
+                th.className = 'dimension-header';
+                th.innerHTML = `
+                    <div style="font-weight: 600; margin-bottom: 2px;">
+                        ${model.name}
+                    </div>
+                    <div>
+                        <span class="model-type-header model-type-${model.type}">${typeMap[model.type]}</span>
+                    </div>
+                `;
+                th.title = model.description || model.name;
+                headerRow.appendChild(th);
+            });
+
+            tableHead.appendChild(headerRow);
+
+            // 构建表体 - 每一行是一个维度
+            tableBody.innerHTML = '';
+
+            allDimensions.forEach(dim => {
+                const row = document.createElement('tr');
+
+                // 第一列：维度名称
+                const dimensionCell = document.createElement('td');
+                dimensionCell.innerHTML = `
+                    <div class="dimension-name-cell">
+                        ${dim.name}
+                    </div>
+                    <div class="dimension-level-text">
+                        L${dim.level}
+                    </div>
+                `;
+                row.appendChild(dimensionCell);
+
+                // 为每个模型创建单元格，显示该模型在该维度上的能力项
+                filteredModels.forEach(model => {
+                    const cell = document.createElement('td');
+                    cell.className = 'heatmap-cell';
+
+                    // 检查模型是否配置了该维度
+                    const modelCapabilities = model.capabilities && model.capabilities[dim.id];
+
+                    if (modelCapabilities && modelCapabilities.length > 0) {
+                        cell.className += ' heatmap-cell-filled';
+
+                        // 显示所有能力项
+                        modelCapabilities.forEach((cap, index) => {
+                            const tag = document.createElement('span');
+                            tag.className = `heatmap-capability-tag ${cap.type === 'quantitative' ? 'tag-blue' : 'tag-green'}`;
+                            tag.textContent = cap.value;
+                            tag.title = `${cap.name}: ${cap.value}`;
+                            cell.appendChild(tag);
+
+                            // 添加空格分隔
+                            if (index < modelCapabilities.length - 1) {
+                                cell.appendChild(document.createTextNode(' '));
+                            }
+                        });
+                    } else {
+                        cell.className += ' heatmap-cell-empty';
+                        cell.textContent = '—';
+                    }
+
+                    row.appendChild(cell);
+                });
+
+                tableBody.appendChild(row);
+            });
+        }
+
+        // 重置热力图筛选
+        function resetHeatmapFilters() {
+            document.getElementById('heatmapModelTypeFilter').value = '';
+            document.getElementById('heatmapDimensionLevelFilter').value = '';
+            renderHeatmap();
+        }
+
+        // 获取所有维度（扁平化）
+        function getAllDimensionsFlat() {
+            const result = [];
+
+            function traverse(dims) {
+                dims.forEach(dim => {
+                    result.push(dim);
+                    if (dim.children && dim.children.length > 0) {
+                        traverse(dim.children);
+                    }
+                });
+            }
+
+            traverse(dimensions);
+            return result;
+        }
+
+        // 页面加载时初始化
+        window.onload = function() {
+            initSampleData();
+            renderHeatmap();
+        };
+    </script>
+</body>
+</html>
